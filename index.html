@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>被抹去的历史｜巴拿马运河四重人生</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Noto Serif SC",serif;}
+body{background:#141414;color:#e8e4dc;padding:24px 16px;max-width:740px;margin:0 auto;line-height:1.75;}
+.box{background:#212121;padding:26px;border-radius:14px;border:1px solid #333;}
+h1{color:#e0b96a;font-size:24px;margin-bottom:6px;letter-spacing:1px;}
+h2{color:#e0b96a;font-size:20px;margin-bottom:10px;}
+.sub{color:#8d8d8d;font-size:14px;margin-bottom:22px;}
+.desc{margin:18px 0 24px;color:#d6d2ca;}
+button{display:block;width:100%;text-align:left;padding:15px 18px;margin:10px 0;border:1px solid #3d4b58;border-radius:10px;background:#2b3743;color:#f0f0f0;font-size:15.5px;cursor:pointer;transition:.18s;line-height:1.5;}
+button:hover{background:#3a4d5e;border-color:#6d8fa5;transform:translateX(3px);}
+.roleCard{background:#1c2530;border:1px solid #3a4a5a;border-radius:10px;padding:16px 18px;margin:10px 0;cursor:pointer;transition:.18s;}
+.roleCard:hover{border-color:#8db0c4;background:#243140;}
+.roleCard b{color:#f0d090;font-size:16px;}
+.roleCard p{color:#a8a8a8;font-size:13.5px;margin-top:5px;}
+.stat{color:#7a7a7a;font-size:13px;margin-bottom:14px;border-bottom:1px solid #333;padding-bottom:12px;}
+.stat span{color:#c9a95c;}
+.end{color:#ffd270;font-size:17px;line-height:1.9;background:#2a2418;border-left:3px solid #c9a95c;padding:18px;border-radius:6px;}
+.meta{color:#8f8f8f;font-size:13px;margin-bottom:6px;}
+.badge{float:right;font-size:11.5px;font-weight:400;color:#7f8f9c;border:1px solid #3d4b58;border-radius:20px;padding:1px 9px;letter-spacing:.5px;}
+.badge.done{color:#8fd6a4;border-color:#3d6b4e;background:#1b2a20;}
+.roleCard.done{border-color:#3d6b4e;background:#1b2320;}
+.roleCard small{display:block;color:#8aa08f;font-size:12px;margin-top:7px;letter-spacing:.4px;}
+.archBtn{background:#1c2530;border:1px dashed #4a5f70;color:#e0b96a;margin-top:18px;}
+.archHead{color:#c9a95c;font-size:14px;letter-spacing:1px;margin:26px 0 10px;padding-bottom:8px;border-bottom:1px solid #333;}
+.piece{font-size:15.5px;line-height:1.95;color:#ded9d0;margin:0 0 16px;}
+.locked{color:#6f6f6f;font-size:14px;line-height:1.9;}
+.small{color:#6f6f6f;font-size:12.5px;margin-top:24px;text-align:center;letter-spacing:.5px;cursor:pointer;}
+.small:hover{color:#a08f6a;}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="stat" id="statBar" style="display:none">认知 <span id="s1">0</span>　顺从 <span id="s2">0</span>　抗争 <span id="s3">0</span></div>
+  <h1 id="title">被抹去的历史</h1>
+  <div class="sub" id="sub">巴拿马运河区 · 四重人生</div>
+  <div class="desc" id="desc"></div>
+  <div id="options"></div>
+</div>
+<script>
+const ROLES = {
+  local: {
+    name: "马科斯",
+    tag: "巴拿马本地人",
+    intro: "1910 年生于查格雷斯。你家的镇子，正好落在即将蓄水的湖底。",
+    start: "l1"
+  },
+  icc: {
+    name: "约翰",
+    tag: "ICC 地峡运河委员会工程师",
+    intro: "1907 年从美国来到地峡。你的任务是把这片热带，改造成一条航道。",
+    start: "i1"
+  },
+  worker: {
+    name: "塞缪尔",
+    tag: "运河工地劳工",
+    intro: "1909 年从牙买加来到运河区。你拿银券工资，和另外三万多人一起挖山。",
+    start: "w1"
+  },
+  doctor: {
+    name: "埃德温",
+    tag: "运河区卫生官",
+    intro: "1906 年到任。黄热病每年杀死成百上千人，你要把它从这里赶出去。",
+    start: "d1"
+  }
+};
+/* ══════════ 剧本区 · 要写台词就只改这里 ══════════
+   四个角色各一套节点，节点名前缀：
+     l = 马科斯（本地人）　i = 约翰（ICC 工程师）
+     w = 塞缪尔（劳工）　　d = 埃德温（医生）
+
+   一个节点就三样东西：
+     year / age / title   年份、年龄、小标题
+     text                 正文。想分段就写 "第一段\n\n第二段"
+     opts                 选项。t 是按钮上的字，n 是下一个节点名
+                          c / o / f 是数值（认知 / 顺从 / 抗争），改台词不用碰
+
+   改字只改引号里的中文。n:"l2" 这种节点名别动，动了剧情会断。
+   想加一段：复制整段 l1:{...}, 换个名字（比如 l1b），再把上一段的 n 指过去。
+   text 里不要用英文双引号 " ，中文引号“”随便用。
+   ═══════════════════════════════════════════════ */
+const NODES = {
+l1:{age:0,year:"1910",title:"查格雷斯河边",
+  text:"你出生在查格雷斯，河从镇边流向加勒比海。镇上的人靠河吃饭，摆渡、捕鱼、跑小买卖。美国人说要在下游修一座大坝，把水蓄起来，让船翻过山。",
+  opts:[{t:"在河边长大，听大人说大坝的事",n:"l2"}]},
+l2:{age:6,year:"1916",title:"一张通知",
+  text:"公告贴在教堂门口：水位将上涨，本地居民需迁离。父亲把纸揭下来收好，说没办法，水要来了。公告没写哪一年，也没说水会涨到哪里。",
+  opts:[{t:"相信公告，劝家里早点找地方",n:"l3",o:1},
+        {t:"问父亲：我们家到底会不会被淹？",n:"l3",c:1}]},
+l3:{age:13,year:"1923",title:"老人的话",
+  text:"巷口的老人说：孩子，你记住，铁路是先搬走的，那时候水还没来。他指着南边，说那头的镇子一滴水都碰不上，照样空了。",
+  opts:[{t:"记在心里",n:"l4",c:1},
+        {t:"老人糊涂了，别听他瞎讲",n:"l4",o:1}]},
+l4:{age:18,year:"1928",title:"水来了",
+  text:"村子分批撤空。房子拆了，田地不要了。几年后你划船回来一趟，水面很平，什么都看不见。岸上有人说：看，这就是代价。可你记得，水来之前，镇上就没什么人了。",
+  opts:[{t:"接受：这是工程的代价",n:"l5",o:1},
+        {t:"为什么水还没来，人就走光了？",n:"l5",c:2}]},
+l5:{age:24,year:"1934",title:"金岗与银岗",
+  text:"你在运河区做工。白人工程师拿金券工资，住带纱窗的洋房；你和有色劳工拿银券，住另一片棚屋。两边界限分明，谁都清楚自己站在哪一边。",
+  opts:[{t:"埋头挣钱，别惹事",n:"l6",o:1},
+        {t:"开始觉得这套规矩不对劲",n:"l6",c:1,f:1}]},
+l6:{age:33,year:"1943",title:"空掉的站台",
+  text:"你去了恩派尔。铁轨早拆了，站房只剩半堵墙，野草从砖缝里长出来，整条街被树盖住。这里没有湖，没有水，只有一片被放弃的房子。",
+  opts:[{t:"所以水不是唯一的理由",n:"l7",c:2,f:1},
+        {t:"也许只是运气不好",n:"l7",o:1}]},
+l7:{age:34,year:"1944",title:"地图上找不到的镇子",
+  text:"办公室新挂的地图上，查格雷斯、恩派尔、加通——一个名字都没有，只剩一片蓝色水面和几个英文地名。登记员问你属于哪个行政区，你说了镇名，他摇头：这里只有运河区，没有你说的那个地方。",
+  opts:[{t:"跟他解释，那里原来有一座镇子",n:"l8",c:2,f:1},
+        {t:"算了，名字没了就没了",n:"l8",o:1}]},
+l8:{age:40,year:"1950",title:"这里不许升那面旗",
+  text:"孩子回来说：老师讲我们不是巴拿马人。学校里说英语，放假的日子是另一国的假，球场上升的是另一面旗。你想在门口挂一面巴拿马国旗，被巡警敲门，说运河区不允许。",
+  opts:[{t:"在家里偷偷教孩子说西班牙语、讲老家的事",n:"l9",c:2,f:2},
+        {t:"按这边的规矩来，别给孩子添麻烦",n:"l9",o:2}]},
+l9:{age:45,year:"1955",title:"两个巴拿马",
+  text:"运河区的宣传册里，巴拿马是另一副样子：炎热、懒散、混乱，人们不会管理自己，需要别人来维持秩序。可你记得的是另一回事——镇上有教堂、有学校、有集市、有选举，有报纸，有讲道理的人。写巴拿马的人，和住在巴拿马的人，说的是两个地方。",
+  opts:[{t:"他们要的不是巴拿马，是一个听话的巴拿马",n:"l10",c:3,f:1},
+        {t:"也许他们只看得见自己想看的",n:"l10",c:1}]},
+l10:{age:54,year:"1964",title:"国旗事件",
+  text:"学生要在运河区升起巴拿马国旗，冲突流血，主权争议被推到风口浪尖。你站在人群外面，第一次听见那么多人一起说：这块地是我们的。",
+  opts:[{t:"走进人群",n:"l11",f:3},
+        {t:"站在外面看着",n:"l11"}]},
+l11:{age:89,year:"1999",title:"12月31日",
+  text:"运河交还巴拿马。你坐船回到查格雷斯上面。水很静，下面是你出生那条街。你终于想明白：水是真的，可水从来不是全部理由。",
+  opts:[{t:"结算这一生",n:"END"}]},
+
+i1:{age:27,year:"1907",title:"地峡的第一天",
+  text:"你从纽约上船，在科隆下船。热浪、蚊子、泥。委员会交给你的任务写得很清楚：把这片热带变成一条能走的航道，顺便把它变成一个像样的地方。",
+  opts:[{t:"照图纸执行，别的不用多想",n:"i2",o:1},
+        {t:"先去看看这里原本住着什么人",n:"i2",c:1}]},
+i2:{age:29,year:"1909",title:"模范区方案",
+  text:"你起草运河区的规划：整齐的街道、纱窗洋房、草坪、排水沟。总工程师在页边批了一句——最好没有本地居民，把这里做成美国的样子。你在方案里加了一条：原有村镇不予保留。",
+  opts:[{t:"照批注改，这是工程需要",n:"i3",o:2},
+        {t:"把这条写进会议记录，留个凭据",n:"i3",c:1,o:1}]},
+i3:{age:31,year:"1911",title:"铁路改线",
+  text:"你参与决定把老铁路整体东移到运河边。图纸上理由充分：避开库区、服务施工。但你在心里清楚，老线沿着一串巴拿马人的镇子走，铁路一搬，那些镇子就活不成了。",
+  opts:[{t:"这也是效率的一部分",n:"i4",o:2},
+        {t:"在报告里写明沿线城镇会受影响",n:"i4",c:2,f:1}]},
+i4:{age:33,year:"1914",title:"通航那天",
+  text:"第一艘船驶过运河。报纸上写：美国人在原始丛林中开辟了伟大航道。你想起三年前那片被清空的土地，想起在报告里出现过一次、后来再没被提起的镇名。丛林不是原本就在那里，是没人管它之后，它自己长回来的。",
+  opts:[{t:"这是文明的胜利，值得骄傲",n:"i5",o:2},
+        {t:"把搬迁名册和清单归档保存",n:"i5",c:2,f:1}]},
+i5:{age:48,year:"1935",title:"写进教科书",
+  text:"一本讲运河的通俗读物请你审稿。稿子说：运河区在当时是一片无人居住的蛮荒丛林。你手边就有当年的名册，四万多人的名字。",
+  opts:[{t:"不必较真，这是通俗读物",n:"i6",o:2},
+        {t:"要求删掉那个说法",n:"i6",c:2,f:2}]},
+i6:{age:56,year:"1943",title:"有人来问",
+  text:"一个本地人找到办公室，说他的镇子在地图上没有了，问能不能查一下。你翻开档案，确实有，写着某年某月已迁离。他问你：为什么要迁？你张口想说水，可你知道，那个镇子在铁路改线那年就空了。",
+  opts:[{t:"告诉他这是工程不得已",n:"i7",o:2},
+        {t:"把当年的文件复印一份给他",n:"i7",c:3,f:2}]},
+i7:{age:70,year:"1964",title:"国旗事件之后",
+  text:"运河区不许升巴拿马国旗，冲突死了人。你在报纸上看到照片，认出那是个当年在你工地上做过工的家庭。你在这个区住了半辈子，从来没想过，一面旗会让人流血。",
+  opts:[{t:"这是治安问题，与工程无关",n:"i8",o:2},
+        {t:"给报社写信，说明运河区人口是被清空的",n:"i8",c:2,f:2}]},
+i8:{age:87,year:"1997",title:"移交之前",
+  text:"巴拿马即将收回运河。档案馆来人清点资料，问你有没有当年的搬迁记录。柜子最底层，那些文件夹还在，纸已经发黄。",
+  opts:[{t:"结算这一生",n:"END"}]},
+
+w1:{age:20,year:"1909",title:"银券",
+  text:"你从牙买加坐船到科隆，签了合同，住进棚屋区。工头发工资那天，你看见旁边白人技工领的是另一种颜色的券，能换的东西比你的多得多。",
+  opts:[{t:"干就是了，总比在家里饿着强",n:"w2",o:1},
+        {t:"问工头，凭什么不一样",n:"w2",c:1,f:1}]},
+w2:{age:21,year:"1910",title:"山在移动",
+  text:"你们三万多人在挖库莱布拉切。雨季泥石流埋人，旱季尘土呛人。一个班十二小时，抬出去的人第二天就有人补上。工头说：这工程会写进历史。你想，写进历史的是运河，还是我们？",
+  opts:[{t:"忍下来，攒钱寄回家",n:"w3",o:2},
+        {t:"跟同乡商量，能不能争取改善",n:"w3",c:1,f:2}]},
+w3:{age:24,year:"1913",title:"黄热病与隔离",
+  text:"卫生部门把病人拉走，棚屋区被划上隔离线。你发现隔离线总是画在有色人住的地方，洋房那边干干净净。医生说这是科学，你信了一半。",
+  opts:[{t:"配合检查，别惹麻烦",n:"w4",o:2},
+        {t:"记下这些规矩是怎么分的",n:"w4",c:2}]},
+w4:{age:25,year:"1914",title:"通航",
+  text:"船开过去了，乐队在奏乐，照片上是戴礼帽的白人。你们站在警戒线外面看。有人在旁边说：这条河是我们挖的。说完自己笑了一下。",
+  opts:[{t:"这总算也是件好事",n:"w5",o:1},
+        {t:"我们挖的河，我们连船都上不去",n:"w5",c:2,f:1}]},
+w5:{age:31,year:"1920",title:"运河区不许住",
+  text:"工程结束，大部分人被遣散。你想留下，被告知运河区不给你这样的工人定居。同一片你挖了五年的地，你连一间房都住不上。",
+  opts:[{t:"回牙买加，或者去别处找活",n:"w6",o:2},
+        {t:"留下来，在区外找活干",n:"w6",c:1,f:1}]},
+w6:{age:55,year:"1944",title:"一个本地人的问题",
+  text:"你认识了一个查格雷斯来的年轻人，他说他的镇子被水淹了。你说，我们那儿有个镇子没被淹，铁路一搬就死了。你们两个人凑在一起，才发现各自知道的只是一半。",
+  opts:[{t:"把你知道的都告诉他",n:"w7",c:2,f:1},
+        {t:"说这些有什么用",n:"w7",o:1}]},
+w7:{age:70,year:"1964",title:"又是国旗",
+  text:"学生要升巴拿马国旗，被打死了。你在人群里，想起 1914 年那天的警戒线，位置几乎没变，只是这一次，站在线外的人开始往前走了。",
+  opts:[{t:"往前走",n:"w8",f:3},
+        {t:"站着不动",n:"w8"}]},
+w8:{age:95,year:"1989",title:"老了",
+  text:"运河还没还回来。你一辈子挖过一条不属于自己的河，住过一片不许自己住的土地。",
+  opts:[{t:"结算这一生",n:"END"}]},
+
+d1:{age:28,year:"1906",title:"到任",
+  text:"你接手卫生工作。黄热病正在杀人，法国人当年就是被它打败的。你相信一件事：只要灭了蚊子，人就能活。这跟国籍、肤色没有关系。",
+  opts:[{t:"按科学做事，其他不管",n:"d2",c:1},
+        {t:"先摸清这里的人怎么生活、怎么看病",n:"d2",c:2}]},
+d2:{age:30,year:"1908",title:"隔离线",
+  text:"委员会要求把病人区隔开，图纸上画的线，恰好在有色劳工住区和白人住宅之间。你说这是防疫需要。可你也看得出，这条线顺便解决了另一件事。",
+  opts:[{t:"防疫优先，线该怎么画怎么画",n:"d3",o:2},
+        {t:"要求两边都执行同样的标准",n:"d3",c:2,f:1}]},
+d3:{age:33,year:"1911",title:"数字",
+  text:"黄热病病例归零了。你收到嘉奖。同时你注意到另一份数字：工地上的意外死亡、热带病以外的死亡，几乎全是有色劳工。没有人给这份数字发奖。",
+  opts:[{t:"这不是卫生部门的事",n:"d4",o:2},
+        {t:"把这份数字也写进年报",n:"d4",c:2,f:1}]},
+d4:{age:36,year:"1914",title:"文明与卫生",
+  text:"你在报告里写：我们给这片土地带来了卫生与秩序。写完你停了一下，想起本地人原本也有自己的草药、接生婆、埋葬规矩。你不是从零开始，你是把他们的做法换成了你的。",
+  opts:[{t:"落后的做法本来就应该被替换",n:"d5",o:2},
+        {t:"在报告里补一句：本地原有医疗实践也应记录",n:"d5",c:2,f:1}]},
+d5:{age:55,year:"1933",title:"一个本地医生的质问",
+  text:"一个在巴拿马城开诊所的本地医生问你：你们的书上说这里的人野蛮、不懂卫生，可我们一直在给病人看病。为什么你们写的历史里，没有我们？",
+  opts:[{t:"科学标准是普世的，与谁写无关",n:"d6",o:2},
+        {t:"承认：我们把标准当成了文明的证明",n:"d6",c:3,f:1}]},
+d6:{age:62,year:"1940",title:"丛林叙事",
+  text:"一本宣传册请你写序：美国人在蛮荒中建起卫生的现代城市。你知道那片'蛮荒'上曾经有城镇、有集市、有诊所。",
+  opts:[{t:"照他们的意思写",n:"d7",o:2},
+        {t:"拒绝，并说明原住社群原本的卫生状况",n:"d7",c:2,f:2}]},
+d7:{age:86,year:"1964",title:"最后一条新闻",
+  text:"运河区因为一面旗死了人。你在报上看到，那个不许升旗的规定，和当年那条隔离线，出自同一套想法：谁是文明，谁需要被管理。",
+  opts:[{t:"结算这一生",n:"END"}]}
+};
+/* ══════════ 剧本区结束（下面开始是判定和页面逻辑，别动）══════════ */
+
+const ENDINGS = {
+  local:{
+    high:{t:"【记史结局】",b:"你看穿了每一层：库区蓄水、铁路改线、地名注销、语言与旗帜的剥夺、还有那套把你说成野蛮人的文明等级论。你把查格雷斯和恩派尔的名字，一遍遍讲给孩子听。"},
+    mid:{t:"【抗争结局】",b:"你没有把所有线索拼齐，但你始终站在属于这片土地的一边。1964 年你走进人群，1999 年你回到水面上。历史没有写你，但你知道自己在里面。"},
+    low:{t:"【沉默结局】",b:"你一生接受'这是工程的代价'这个说法。家乡的名字、街道、砖墙，随你一起沉进湖底，再没有人从水里打捞出它们。"}
+  },
+  icc:{
+    high:{t:"【档案结局】",b:"你保住了名册、清单、会议记录。多年后有人来查，能在柜子最底层找到那些纸。你没有推翻那套叙事，但你留下了戳穿它的证据。"},
+    mid:{t:"【执行者结局】",b:"你建成了一条伟大的航道，也清空了一片有人居住的土地。你到死都认为这是文明的胜利——只是你从没算过，被清掉的那部分，算不算文明的代价。"},
+    low:{t:"【无名结局】",b:"你的名字留在了工程史上。你签过的搬迁令、改线图、清空方案，都封在档案里，没有人打开，也没有人需要打开。"}
+  },
+  worker:{
+    high:{t:"【见证结局】",b:"你挖了一条不属于自己的河，却记住了它真正的代价：三万多人的命、两套工资券、一条画错位置的隔离线。你把这些讲给了那个查格雷斯来的年轻人。"},
+    mid:{t:"【幸存结局】",b:"你活了下来，回了家，或者留在了附近。运河通航那天你站在警戒线外。历史记住了船，没记住站在线外的人。"},
+    low:{t:"【沉默结局】",b:"你干完了活，拿了银券，被遣散。你没有留下名字，也没有留下话。运河照样通航。"}
+  },
+  doctor:{
+    high:{t:"【良知结局】",b:"你确实救了很多人的命，这不可否认。但你也看清了另一件事：卫生标准被当成了文明高低的证明，隔离线顺着肤色画下去。你在报告里留下了这一笔。"},
+    mid:{t:"【功勋结局】",b:"黄热病被消灭了，你被写进功劳簿。那条隔离线、那份没人发奖的死亡数字，没有出现在任何纪念碑上。"},
+    low:{t:"【白衣结局】",b:"你带来了疫苗、纱窗和排水沟，也带来了'谁更文明'的判词。人们记得你救了命，不记得你还判了人。"}
+  }
+};
+
+/* ===== 档案室 · 四条说法 ===== */
+const PIECES={
+  local:{who:"马科斯｜巴拿马本地人",line:"他站在水边抬头看，看见的是自家那条街。他没能看见的，是那张先搬走的铁路图纸。"},
+  icc:{who:"约翰｜ICC 工程师",line:"他画的那条线，决定了谁算居民。他一辈子管它叫工程需要。"},
+  worker:{who:"塞缪尔｜运河工地劳工",line:"他挖了五年的河，通航那天站在警戒线外；工程一结束，连一间房都留不下。"},
+  doctor:{who:"埃德温｜运河区卫生官",line:"他灭了蚊子，救下很多人，也顺手替那条隔离线找好了科学上的理由。"}
+};
+const JOINED=[
+  "1912 年，铁路先改线；1914 年，水才到。把这两个年份并排放好，官方那句“水位上涨，居民须迁离”就站不住了。",
+  "ICC 的图纸写“原有村镇不予保留”，医生的年报写“卫生与秩序”，劳工的合同上印着“银券”，本地人的新地图上，连名字都没有了。",
+  "四份文件里，没有一份出现“抹除”两个字。每一份写的都是“必要”。",
+  "所以那不是一条河淹掉了一片有人住的地方。是四套说法一起，先把有教堂、有集市、有选举日队伍的土地改写成一片丛林，再让水来收尾。",
+  "这也是它始终没被记住的原因：要记住它，得同时怀疑这四个人。"
+];
+const JOINED_ALL="四个人的证据你都逼出来了：搬迁名册、改线记录、那份没发奖的死亡数字、被划掉的地名。四份纸互相印证，后来的人再想改写，也改不干净。";
+
+/* ===== 已读记录 ===== */
+const STORE_KEY="canal4_v1";
+let MEM={};
+function loadRec(){
+  try{return JSON.parse(localStorage.getItem(STORE_KEY)||"{}")||{};}
+  catch(e){return MEM;}
+}
+function saveRec(r){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(r));}catch(e){MEM=r;}
+}
+function markDone(role,level){
+  const r=loadRec();r[role]=level;saveRec(r);
+}
+function readCount(){
+  const r=loadRec();return Object.keys(PIECES).filter(k=>r[k]).length;
+}
+function levelName(role,level){
+  const t=ENDINGS[role][level].t;
+  return t.replace(/[【】]/g,"");
+}
+
+let state={c:0,o:0,f:0,role:null,cur:null};
+function el(id){return document.getElementById(id);}
+function showRoles(){
+  el("statBar").style.display="none";
+  el("title").innerText="被抹去的历史";
+  el("sub").innerText=`巴拿马运河区 · 四重人生　（已读 ${readCount()} / 4）`;
+  el("desc").innerText="同一段历史，四个立场的人各讲一遍。选一个人，活一遍他的一生，看他能看清多少。把四个人都读完，档案室会把四套说法拼成一张图。";
+  el("options").innerHTML="";
+  const rec=loadRec();
+  Object.keys(ROLES).forEach(k=>{
+    const r=ROLES[k];
+    const d=document.createElement("div");
+    d.className="roleCard"+(rec[k]?" done":"");
+    const badge=rec[k]?`<span class="badge done">${levelName(k,rec[k])}</span>`:`<span class="badge">未读</span>`;
+    d.innerHTML=`${badge}<b>${r.tag}</b><p>${r.name}｜${r.intro}</p>`+(rec[k]?`<small>那一次，你走到的是：${levelName(k,rec[k])}</small>`:"");
+    d.onclick=()=>{startRole(k);};
+    el("options").appendChild(d);
+  });
+  const ab=document.createElement("button");
+  ab.className="archBtn";
+  ab.innerText=`档案室　${readCount()} / 4 条说法已归档`;
+  ab.onclick=openArchive;
+  el("options").appendChild(ab);
+}
+
+/* ===== 档案室 ===== */
+function openArchive(){
+  const rec=loadRec();
+    const n=readCount();
+  el("statBar").style.display="none";
+  el("title").innerText="档案室";
+  el("sub").innerText=`四条说法　已归档 ${n} / 4`;
+  el("desc").innerText="同一件事，四个人各留下一种说法。都读到了，才拼得出那一章的样子。";
+  el("options").innerHTML="";
+
+  Object.keys(PIECES).forEach(k=>{
+    const p=PIECES[k];
+    const d=document.createElement("div");
+    d.className="roleCard"+(rec[k]?" done":"");
+    const badge=rec[k]?`<span class="badge done">${levelName(k,rec[k])}</span>`:`<span class="badge">空缺</span>`;
+    d.innerHTML=`${badge}<b>${p.who}</b><p>${rec[k]?p.line:"这条还没读到。去把这一生过一遍，才知道他看见什么、漏掉什么。"}</p>`;
+    if(!rec[k]) d.onclick=()=>{startRole(k);};
+    el("options").appendChild(d);
+  });
+
+  if(n===4){
+    const h=document.createElement("div");
+    h.className="archHead";h.innerText="拼起来的那张图";
+    el("options").appendChild(h);
+    JOINED.forEach(t=>{
+      const p=document.createElement("p");p.className="piece";p.innerText=t;
+      el("options").appendChild(p);
+    });
+    const allHigh=Object.keys(PIECES).every(k=>rec[k]==="high");
+    if(allHigh){
+      const p=document.createElement("p");p.className="piece";p.innerText=JOINED_ALL;p.style.color="#f0d090";
+      el("options").appendChild(p);
+    }
+  }else{
+    const l=document.createElement("p");
+    l.className="locked";
+    l.innerText=`还差 ${4-n} 条。四个人里，只有一个人不会有全貌——这也是这章真正的意思。`;
+    el("options").appendChild(l);
+  }
+
+  const back=document.createElement("button");
+  back.innerText="← 回去选一个人";
+  back.onclick=showRoles;
+  el("options").appendChild(back);
+
+  const clear=document.createElement("div");
+  clear.className="small";
+  clear.innerText="清除已读记录";
+  clear.onclick=()=>{ if(confirm("清掉四个人的已读记录？")){ saveRec({}); showRoles(); } };
+  el("options").appendChild(clear);
+}
+function startRole(k){
+  state={c:0,o:0,f:0,role:k,cur:ROLES[k].start};
+  el("statBar").style.display="block";
+  render();
+}
+function render(){
+  const n=NODES[state.cur];
+  el("s1").innerText=state.c;el("s2").innerText=state.o;el("s3").innerText=state.f;
+  if(state.cur==="END"){renderEnd();return;}
+  el("title").innerText=n.title;
+  el("sub").innerText=`${ROLES[state.role].name}｜${ROLES[state.role].tag}`;
+  el("desc").innerText=`${n.year}　${n.age}岁\n\n${n.text}`;
+  el("desc").style.whiteSpace="pre-line";
+  el("options").innerHTML="";
+  n.opts.forEach(o=>{
+    const b=document.createElement("button");
+    b.innerText=o.t;
+    b.onclick=()=>{
+      state.c+=(o.c||0);state.o+=(o.o||0);state.f+=(o.f||0);
+      if(o.n==="END"){state.cur="END";}
+      else{state.cur=o.n;}
+      render();
+    };
+    el("options").appendChild(b);
+  });
+}
+function renderEnd(){
+  const e=ENDINGS[state.role];
+  let res,level;
+  if(state.role==="local"){
+    if(state.c>=10){res=e.high;level="high";}else if(state.f>=5){res=e.mid;level="mid";}else{res=e.low;level="low";}
+  }else if(state.role==="icc"){
+    if(state.c>=9){res=e.high;level="high";}else if(state.o>=8){res=e.mid;level="mid";}else{res=e.low;level="low";}
+  }else if(state.role==="worker"){
+    if(state.c>=7){res=e.high;level="high";}else if(state.f>=5){res=e.mid;level="mid";}else{res=e.low;level="low";}
+  }else{
+    if(state.c>=9){res=e.high;level="high";}else if(state.o>=6){res=e.mid;level="mid";}else{res=e.low;level="low";}
+  }
+  markDone(state.role,level);
+  el("title").innerText="一生落幕";
+  el("sub").innerText=`${ROLES[state.role].name}｜认知 ${state.c}　顺从 ${state.o}　抗争 ${state.f}　·　已读 ${readCount()} / 4`;
+  el("desc").innerText="";
+  el("options").innerHTML=`<div class="end"><b>${res.t}</b><br><br>${res.b}</div>`;
+  const again=document.createElement("button");
+  again.innerText="→ 换一个角色，重活一遍";
+  again.style.marginTop="20px";
+  again.onclick=showRoles;
+  el("options").appendChild(again);
+  const arch=document.createElement("button");
+  arch.className="archBtn";
+  arch.innerText=readCount()===4?"→ 四个人都读完了，去档案室拼那张图":"→ 去档案室（"+readCount()+" / 4）";
+  arch.onclick=openArchive;
+  el("options").appendChild(arch);
+}
+showRoles();
+</script>
+</body>
+</html>
